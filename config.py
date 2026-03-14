@@ -36,6 +36,31 @@ class Target:
     }
 
 
+# LLM Settings (Qwen)
+class LLM:
+    # API Configuration
+    DEFAULT_API_URL = "https://dashscope.aliyuncs.com/api/v1/services/aigc/text-generation/generation"
+    DEFAULT_MODEL = "qwen-plus"
+    
+    # Alternative models
+    MODELS = {
+        'qwen-turbo': 'Fast, cost-effective model',
+        'qwen-plus': 'Balanced performance model (default)',
+        'qwen-max': 'Most capable model',
+        'qwen-max-longcontext': 'Extended context window model'
+    }
+    
+    # Generation settings
+    MAX_TOKENS = 2048
+    TEMPERATURE = 0.7
+    TOP_P = 0.9
+    
+    # Rate limiting
+    REQUEST_TIMEOUT = 60
+    MAX_RETRIES = 3
+    RETRY_DELAY = 5
+
+
 # Exploitation settings
 class Exploitation:
     # Common credentials to try

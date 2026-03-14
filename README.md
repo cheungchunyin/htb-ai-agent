@@ -1,9 +1,17 @@
-# HTB AI Agent
+# HTB-AI-Agent
 
-An automated penetration testing agent for Hack The Box machines. This tool performs comprehensive security assessments including port scanning, service enumeration, vulnerability detection, exploitation attempts, and automatic flag capture.
+An AI-powered automated penetration testing agent for Hack The Box machines. This tool uses **Qwen LLM** for intelligent decision making, combined with comprehensive security tools for automated exploitation and flag capture.
 
 ## Features
 
+### AI-Powered Capabilities
+- **Qwen LLM Integration**: Uses Alibaba's Qwen large language models for intelligent analysis and decision making
+- **Automated Reasoning**: AI analyzes scan results and prioritizes attack vectors
+- **Web Research**: Automatically searches Exploit-DB, GitHub, CVE Details, and other sources for vulnerabilities
+- **Exploitation Planning**: LLM generates prioritized exploitation plans based on discovered services
+- **Interactive Mode**: Chat with the AI agent during assessments for guidance and explanations
+
+### Traditional Capabilities
 - **Automated Port Scanning**: Uses Nmap to discover open ports and services
 - **Service Enumeration**: Deep enumeration of discovered services (HTTP, SMB, NFS, FTP, SSH, SNMP, MySQL, Redis, RDP)
 - **Web Application Testing**: Directory brute-forcing, technology detection, Nikto integration
@@ -16,11 +24,15 @@ An automated penetration testing agent for Hack The Box machines. This tool perf
 
 ### System Requirements
 - Python 3.8+
-- Linux or macOS
+- Linux (Kali Linux recommended) or macOS
+- Internet connection (for AI features and web research)
+
+### Qwen API Key
+To use the AI features, you need a Qwen API key from Alibaba DashScope:
+- Visit: https://dashscope.console.aliyun.com/
+- Sign up and obtain your API key
 
 ### Required External Tools
-
-The agent requires several security tools to be installed:
 
 | Tool | Purpose | Installation |
 |------|---------|--------------|
@@ -37,16 +49,14 @@ The agent requires several security tools to be installed:
 
 ### Python Dependencies
 
-Install with:
 ```bash
 pip install -r requirements.txt
 ```
 
 ## Installation
 
-1. Clone or download the HTB Agent:
+1. Clone or download the HTB-AI-Agent:
 ```bash
-git clone <repository-url>
 cd htb-agent
 ```
 
@@ -61,7 +71,7 @@ pip install -r requirements.txt
 python main.py --install
 ```
 
-Or manually on Debian/Ubuntu:
+Or manually on Kali Linux:
 ```bash
 sudo apt update
 sudo apt install -y nmap curl smbclient nikto enum4linux snmp mysql-client redis-tools sshpass gobuster
@@ -74,55 +84,76 @@ brew install nmap curl samba nikto enum4linux net-snmp mysql-client redis sshpas
 
 ## Usage
 
-### Basic Usage
+### AI Mode (Recommended)
 
 ```bash
-python main.py <target_ip>
+python main.py <target_ip> --api-key YOUR_QWEN_API_KEY
 ```
 
 Example:
 ```bash
-python main.py 10.10.10.10
+python main.py 10.10.10.10 --api-key sk-xxxxxxxxxxxx
+```
+
+### Classic Mode (Without AI)
+
+```bash
+python main.py <target_ip> --classic
 ```
 
 ### Command Line Options
 
 ```
-usage: main.py [-h] [--ports PORTS] [--output OUTPUT] [--install] [--verbose] target_ip
+usage: main.py [-h] [--api-key API_KEY] [--model MODEL] [--ports PORTS] 
+               [--output OUTPUT] [--classic] [--interactive] [--install] 
+               [--verbose] [--fast]
+               [target_ip]
 
-Hack The Box AI Agent
+HTB-AI-Agent: AI-Powered Hack The Box Penetration Testing Agent
 
 positional arguments:
-  target_ip            Target IP address
+  target_ip            Target IP address (e.g., 10.10.10.10)
 
 optional arguments:
   -h, --help           Show help message and exit
-  --ports PORTS        Port range to scan (default: 1-65535)
-  --output OUTPUT      Output report filename base (default: report)
+  --api-key, -k API_KEY
+                       Qwen LLM API Key (required for AI mode)
+  --model, -m MODEL    Qwen model to use: qwen-turbo, qwen-plus, qwen-max
+                       (default: qwen-plus)
+  --ports, -p PORTS    Port range to scan (default: 1-65535)
+  --output, -o OUTPUT  Output report filename base (default: report)
+  --classic, -c        Use classic mode without AI assistance
+  --interactive, -i    Enable interactive mode for Q&A during assessment
   --install            Install required tools
   --verbose, -v        Verbose output
+  --fast               Fast scan mode (top 1000 ports only)
 ```
 
 ### Examples
 
-**Full scan with default settings:**
+**Full AI-powered assessment:**
 ```bash
-python main.py 10.10.10.10
+python main.py 10.10.10.10 --api-key YOUR_API_KEY
 ```
 
 **Scan specific ports:**
 ```bash
-python main.py 10.10.10.10 --ports 21,22,80,443,445
+python main.py 10.10.10.10 --api-key YOUR_KEY --ports 21,22,80,443,445
 ```
 
-**Custom output filename:**
+**Interactive mode with Q&A:**
 ```bash
-python main.py 10.10.10.10 --output.htb-machine-10
+python main.py 10.10.10.10 --api-key YOUR_KEY --interactive
 ```
 
-**Check and install tools:**
+**Classic mode (no AI):**
 ```bash
-python main.py --install
+python main.py 10.10.10.10 --classic
+```
+
+**Fast scan:**
+```bash
+python main.py 10.10.10.10 --api-key YOUR_KEY --fast
 ```
 
 ## Project Structure
@@ -130,7 +161,7 @@ python main.py --install
 ```
 htb-agent/
 ├── main.py                 # Main entry point
-├── config.py               # Configuration settings
+├── config.py               # Configuration settings (includes LLM config)
 ├── requirements.txt        # Python dependencies
 ├── README.md               # This file
 ├── core/
@@ -138,60 +169,65 @@ htb-agent/
 │   ├── scanner.py          # Port scanning and service detection
 │   ├── enumerator.py       # Deep service enumeration
 │   ├── exploiter.py        # Exploitation and privilege escalation
-│   └── reporter.py         # Report generation
+│   ├── reporter.py         # Report generation
+│   ├── llm.py              # Qwen LLM integration
+│   ├── tool_executor.py    # Security tool execution framework
+│   ├── researcher.py       # Web scraping and vulnerability research
+│   └── agent.py            # AI agent orchestration engine
 └── utils/
     ├── __init__.py         # Utils package init
     └── install.py          # Tool installation utilities
 ```
 
-## How It Works
+## How It Works (AI Mode)
 
 ### Phase 1: Port Scanning
-- Performs fast Nmap SYN scan to discover open ports
-- Parses XML output for accurate results
-- Identifies all accessible TCP ports
+- AI analyzes target and suggests scanning strategy
+- Performs nmap SYN scan to discover open ports
+- Parses results and identifies accessible services
 
 ### Phase 2: Service Enumeration
-- Runs Nmap version detection (-sV) and default scripts (-sC)
-- Identifies service versions and configurations
-- Attempts OS detection
-
-### Phase 3: Deep Enumeration
-For each discovered service, performs targeted enumeration:
-- **HTTP/HTTPS**: Directory brute-forcing, technology detection, Nikto scan, header analysis
-- **SMB**: Share enumeration, user enumeration with enum4linux
+For each discovered service:
+- **HTTP/HTTPS**: Headers, directory brute-forcing, Nikto scan
+- **SMB**: Share enumeration with smbclient and enum4linux
 - **NFS**: Export listing with showmount
 - **FTP**: Anonymous access check
 - **SSH**: Banner grabbing, version detection
 - **SNMP**: Community string brute-forcing
-- **MySQL**: Empty password check
-- **Redis**: Authentication bypass check
-- **RDP**: Access verification
+- **MySQL/Redis**: Authentication checks
+- AI analyzes enumeration results for vulnerabilities
 
-### Phase 4: Exploitation
-Tries various exploitation techniques:
-- Common credential brute-forcing (SSH, SMB, MySQL)
-- Web vulnerabilities (LFI, command injection, exposed files)
-- Anonymous FTP access
-- .git and .env exposure
-- Backup file analysis for credentials
+### Phase 3: Vulnerability Research
+- AI generates targeted search queries
+- Searches Exploit-DB for known exploits
+- Searches GitHub for exploit code
+- Searches CVE Details for vulnerability information
+- Searches Google for writeups and tutorials
 
-### Phase 5: Privilege Escalation
-If initial access is obtained:
-- Sudo misconfiguration checks (NOPASSWD)
-- SUID binary enumeration
-- Kernel exploit matching
-- Cron job analysis
-- Password reuse attempts
+### Phase 4: Exploitation Planning
+- LLM analyzes all collected intelligence
+- Generates prioritized exploitation plan
+- Each step includes specific commands and expected outcomes
 
-### Phase 6: Report Generation
-Generates a comprehensive markdown report including:
-- Executive summary
-- Findings with severity ratings
-- Step-by-step methodology
-- Captured flags (if any)
-- Tools used
-- Recommendations
+### Phase 5: Exploitation Execution
+- Executes exploitation plan step by step
+- Tries common credential attacks
+- Web exploitation (LFI, command injection, exposed files)
+- Service-specific exploits (MySQL, Redis, SMB)
+- Automatically captures user flag upon success
+
+### Phase 6: Privilege Escalation
+- LLM suggests privesc techniques based on system info
+- Checks sudo misconfigurations
+- Enumerates SUID binaries
+- Matches kernel version to known exploits
+- Attempts to capture root flag
+
+### Phase 7: Reporting
+- Generates comprehensive markdown report
+- Includes AI-powered analysis and recommendations
+- Documents all steps taken and findings discovered
+- Records captured flags
 
 ## Output
 
@@ -202,6 +238,7 @@ The agent generates a detailed report in markdown format (default: `report.md`):
 
 **Target IP:** 10.10.10.10
 **Assessment Date:** 2024-01-15 10:30:00
+**Mode:** AI-Powered (Qwen LLM)
 
 ## Executive Summary
 ...
@@ -210,7 +247,10 @@ The agent generates a detailed report in markdown format (default: `report.md`):
 | Objective | Status |
 |-----------|--------|
 | User Flag | ✓ Captured |
-| Root Flag | ✗ Not Captured |
+| Root Flag | ✓ Captured |
+
+## AI Analysis
+[LLM-generated analysis and recommendations]
 
 ## Step-by-Step Methodology
 ...
@@ -221,7 +261,21 @@ The agent generates a detailed report in markdown format (default: `report.md`):
 ```
 flag{abc123...}
 ```
+
+### Root Flag
 ```
+flag{def456...}
+```
+```
+
+## Qwen LLM Models
+
+| Model | Description | Use Case |
+|-------|-------------|----------|
+| qwen-turbo | Fast, cost-effective | Quick assessments |
+| qwen-plus | Balanced performance | Default, recommended |
+| qwen-max | Most capable | Complex targets |
+| qwen-max-longcontext | Extended context | Large enumeration results |
 
 ## Limitations
 
@@ -230,24 +284,48 @@ flag{abc123...}
 - Some advanced exploitation scenarios require custom payloads
 - Privilege escalation may require interactive sessions
 - Network conditions may affect scan reliability
+- AI responses depend on Qwen API availability
+
+## Security Considerations
+
+- Store your API key securely, never commit to version control
+- Only use against authorized targets (HTB, your own lab)
+- The tool logs all commands executed - review before running in production
+- Web research features send queries to public search engines
 
 ## Legal Disclaimer
 
-This tool is intended for educational purposes and authorized penetration testing only. 
+This tool is intended for educational purposes and authorized penetration testing only.
 
 **IMPORTANT**: Only use this tool against systems you have explicit permission to test:
 - Your own lab environment
-- Hack The Box platforms
+- Hack The Box platform
 - Systems with written authorization
 
 Unauthorized access to computer systems is illegal in most jurisdictions.
+
+## Troubleshooting
+
+### API Key Issues
+- Verify your API key is correct
+- Check your DashScope account balance
+- Ensure network connectivity to dashscope.aliyuncs.com
+
+### Tool Not Found Errors
+- Run `python main.py --install` to check dependencies
+- Install missing tools manually with your package manager
+
+### Timeout Errors
+- Some scans may take time; increase timeout in config.py if needed
+- Network latency may affect results
 
 ## Contributing
 
 Contributions are welcome! Areas for improvement:
 - Additional exploitation modules
-- Improved flag detection algorithms
+- Improved LLM prompts and reasoning
 - More enumeration techniques
+- Additional research sources
 - HTML report generation
 - Integration with other tools (Metasploit, searchsploit)
 
@@ -262,3 +340,5 @@ For issues, questions, or contributions, please open an issue on the project rep
 ---
 
 *Happy Hacking! Use responsibly and ethically.*
+
+**AI-Powered by Qwen LLM** | [Alibaba DashScope](https://dashscope.console.aliyun.com/)
